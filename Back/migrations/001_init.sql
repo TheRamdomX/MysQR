@@ -126,9 +126,9 @@ INSERT INTO Profesores (ID, Rut, Nombre, Apellido, Rol) VALUES
     (3, 33333333, 'Carlos', 'Rodríguez', 1);
 
 INSERT INTO Alumnos (ID, Rut, Nombre, NombreCompleto, Email) VALUES
-    (1, 11111111, 'Ana', 'Ana Martínez', 'ana.martinez@example.com'),
+    (1, 11111111, 'Eduardo', 'Eduardo Valenzuela', 'eduardo.valenzuela@example.com'),
     (2, 22222222, 'Pedro', 'Pedro Sánchez', 'pedro.sanchez@example.com'),
-    (3, 33333333, 'Laura', 'Laura López', 'laura.lopez@example.com'),
+    (3, 33333333, 'Laura', 'Laura Romero', 'laura.lopez@example.com'),
     (4, 44444444, 'Diego', 'Diego Ramírez', 'diego.ramirez@example.com'),
     (5, 55555555, 'Camila', 'Camila Torres', 'camila.torres@example.com');
 
