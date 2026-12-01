@@ -303,7 +303,7 @@ export default function AttendanceList() {
         </View>
 
         <View style={styles.containerCentered}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tableScroll}>
             <View style={styles.tableCard}>
               <View style={styles.headerRowRounded}>
                 <View style={[styles.cell, styles.nameCell]}>
@@ -401,6 +401,11 @@ const StylesHeader = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  // Sin este tope, el padre (alignItems: 'center') le da el ancho de la
+  // tabla y queda cortada a ambos lados sin poder desplazarse.
+  tableScroll: {
+    maxWidth: '100%',
+  },
   containerCentered: {
     flex: 1,
     justifyContent: 'center',

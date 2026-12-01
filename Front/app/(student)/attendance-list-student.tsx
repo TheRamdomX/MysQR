@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Dimensions, Image, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Dimensions, Image, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { API_URL } from '@/services/api';
 import { StudentAttendanceRow, UserData } from '@/types/domain';
@@ -182,7 +182,7 @@ export default function AttendanceListStudent() {
           <Text style={styles.horaText}>{hora}</Text>
         </View>
       </View>
-      <View style={styles.container}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
         <View style={styles.summaryBox}>
           <Text style={styles.studentName}>{studentData.estudiante}</Text>
           <Text style={styles.percent}>{porcentaje}% asistencia</Text>
@@ -204,7 +204,7 @@ export default function AttendanceListStudent() {
             ))}
           </View>
         </View>
-      </View>
+      </ScrollView>
     </View>
     </ProtectedRoute>
   );
@@ -233,12 +233,16 @@ const styles = StyleSheet.create({
     fontSize: isWeb ? 26 : 22,
     fontWeight: 'bold',
   },
+  scroll: {
+    flex: 1,
+    marginTop: isWeb ? 80 : 60,
+  },
   container: {
     paddingTop: isWeb ? 25 : 32,
     backgroundColor: '#f5f5f5',
     padding: SCREEN_WIDTH * 0.02,
+    paddingBottom: 40,
     maxWidth: '95%',
-    marginTop: isWeb ? 80 : 60,
   },
   horaContainer: {
     position: 'absolute',

@@ -279,6 +279,7 @@ const styles = StyleSheet.create({
     marginRight: SCREEN_WIDTH * 0.02,
   },
   container: {
+    flex: 1,
     paddingTop: isWeb ? 25 : 32,
     backgroundColor: '#f5f5f5',
     padding: SCREEN_WIDTH * 0.02,

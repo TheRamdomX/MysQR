@@ -151,7 +151,7 @@ export default function Courses() {
             data={courses}
             renderItem={renderItem}
             keyExtractor={item => item.id}
-            numColumns={Platform.OS === 'web' ? 3 : 1}
+            numColumns={Platform.OS === 'web' ? (SCREEN_WIDTH < 600 ? 1 : SCREEN_WIDTH < 900 ? 2 : 3) : 1}
             contentContainerStyle={styles.list}
           />
           
