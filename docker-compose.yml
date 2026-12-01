@@ -156,8 +156,14 @@ services:
       # IP del host en la LAN: Expo Go la usa para bajar el bundle y
       # services/api.ts la reutiliza para llegar al backend (:8088).
       # `make up` la calcula sola; con `docker compose` directo hay que
-      # exportarla (HOST_IP=<ip> docker compose up -d).
-      REACT_NATIVE_PACKAGER_HOSTNAME: ${HOST_IP:-localhost}
+      # exportarla (HOST_IP=<ip> docker compose up -d). Sin ella falla en vez
+      # de usar localhost, que desde el celular apunta al propio celular.
+      # Sin esto, la primera petición de Expo Go dispara la pregunta
+      # "Log in / Proceed anonymously" en la terminal del contenedor (que nadie
+      # responde) y el celular falla con "Failed to download remote update".
+      # En modo offline se sirve un manifiesto anónimo, válido para Expo Go.
+      EXPO_OFFLINE: "1"
+      REACT_NATIVE_PACKAGER_HOSTNAME: ${HOST_IP:?HOST_IP no definida; usa make up o exporta HOST_IP con la IP de este equipo en la red local}
     volumes:
       # Código montado para recarga en caliente; node_modules queda el
       # de la imagen.

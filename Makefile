@@ -12,7 +12,11 @@ help:
 	@echo "front-logs  logs de Expo, con el QR para Expo Go"
 	@echo "Comandos de Go (build, vet, run-<svc>...): make -C Back help"
 
+# Se guarda en .env (gitignored) para que también la lean los `docker compose`
+# sueltos (ps, logs, exec); se reescribe en cada `make up` por si cambió la red.
 up:
+	@echo "HOST_IP=$(HOST_IP)" > .env
+	@echo "Expo Go: exp://$(HOST_IP):8081  |  API: http://$(HOST_IP):8088"
 	docker compose up -d --build
 down:
 	docker compose down
