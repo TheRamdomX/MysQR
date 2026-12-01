@@ -31,7 +31,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
     const [userToken, setUserToken] = useState<string | null>(null);
     const [userData, setUserData] = useState<UserData | null>(null);
-    const [isLoading, setIsLoading] = useState<boolean>(false);
+    // Arranca en true: hasta leer la sesión guardada no se sabe si hay
+    // usuario, y los guards de ruta no deben redirigir antes de eso.
+    const [isLoading, setIsLoading] = useState<boolean>(true);
 
     // Verificar si el usuario está autenticado al iniciar la app
     useEffect(() => {
