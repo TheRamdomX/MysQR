@@ -10,7 +10,7 @@ import { SectionAttendanceRow } from '@/types/domain';
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const isWeb = Platform.OS === 'web';
 
-export default function AttendanceList() {
+function AttendanceListContent() {
   const router = useRouter();
   const { courseId } = useLocalSearchParams();
   const [students, setStudents] = useState<SectionAttendanceRow[]>([]);
@@ -255,7 +255,6 @@ export default function AttendanceList() {
   }
 
   return (
-    <ProtectedRoute>
       <View style={{ flex: 1, backgroundColor: '#f5f5f5' }}>
         <View style={StylesHeader.header}>
           <TouchableOpacity onPress={() => router.push('/courses')} style={styles.backButton}>
@@ -369,7 +368,6 @@ export default function AttendanceList() {
           </TouchableOpacity>
         </View>
       </View>
-    </ProtectedRoute>
   );
 }
 
@@ -644,3 +642,13 @@ const styles = StyleSheet.create({
     transform: [{ scale: 1 }],
   },
 });
+
+// El guard envuelve la pantalla completa: así ni los efectos (carga de datos)
+// ni los returns tempranos de carga/error corren sin sesión o con otro rol.
+export default function AttendanceList() {
+  return (
+    <ProtectedRoute allowedRoles={['profesor', 'teacher']}>
+      <AttendanceListContent />
+    </ProtectedRoute>
+  );
+}

@@ -19,6 +19,9 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     const [accessDenied, setAccessDenied] = useState(false);
 
     useEffect(() => {
+        // Ya se avisó y redirigió; el efecto se re-ejecuta en cada render
+        // (allowedRoles es un array nuevo) y no debe repetirlo.
+        if (accessDenied) return;
         if (!isLoading) {
             if (!isAuthenticated) {
                 // Redirect to role selection if not authenticated
@@ -40,30 +43,24 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
                         ? 'profesor' 
                         : 'estudiante';
                     
+                    // Se redirige de inmediato: en web Alert.alert no muestra
+                    // nada ni ejecuta callbacks, y la pantalla quedaba pegada.
                     Alert.alert(
-                        'Acceso Denegado', 
-                        `Debes ser ${requiredRoleText} para acceder a esta ruta.`,
-                        [
-                            {
-                                text: 'OK',
-                                onPress: () => {
-                                    // Redirect based on user role
-                                    if (userRole === 'alumno' || userRole === 'student') {
-                                        router.replace('/student-courses' as any);
-                                    } else if (userRole === 'profesor' || userRole === 'teacher') {
-                                        router.replace('/courses' as any);
-                                    } else {
-                                        router.replace('/role-select' as any);
-                                    }
-                                }
-                            }
-                        ]
+                        'Acceso Denegado',
+                        `Debes ser ${requiredRoleText} para acceder a esta ruta.`
                     );
+                    if (userRole === 'alumno' || userRole === 'student') {
+                        router.replace('/student-courses' as any);
+                    } else if (userRole === 'profesor' || userRole === 'teacher') {
+                        router.replace('/courses' as any);
+                    } else {
+                        router.replace('/role-select' as any);
+                    }
                     return;
                 }
             }
         }
-    }, [isAuthenticated, isLoading, userData, allowedRoles, redirectTo, router]);
+    }, [isAuthenticated, isLoading, userData, allowedRoles, redirectTo, router, accessDenied]);
 
     // Mostrar loading mientras se verifica la autenticación
     if (isLoading) {

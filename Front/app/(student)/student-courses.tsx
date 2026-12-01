@@ -12,7 +12,7 @@ import { scanAttendance } from '@/services/studentApi';
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const isWeb = Platform.OS === 'web';
 
-export default function CoursesStudent() {
+function CoursesStudentContent() {
   const router = useRouter();
   const { userData, userToken } = useAuth();
   const { courses } = useStudentCourses(userData?.alumnoId);
@@ -95,7 +95,6 @@ export default function CoursesStudent() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <ProtectedRoute allowedRoles={['alumno', 'student']}>
         <View style={styles.mainContainer}>
           <View style={styles.header}>
             <Image
@@ -223,7 +222,6 @@ export default function CoursesStudent() {
             </View>
           </Modal>
         </View>
-      </ProtectedRoute>
     </GestureHandlerRootView>
   );
 }
@@ -529,3 +527,13 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 });
+
+// El guard envuelve la pantalla completa: así ni los efectos (carga de datos)
+// ni los returns tempranos de carga/error corren sin sesión o con otro rol.
+export default function CoursesStudent() {
+  return (
+    <ProtectedRoute allowedRoles={['alumno', 'student']}>
+      <CoursesStudentContent />
+    </ProtectedRoute>
+  );
+}

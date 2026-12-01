@@ -23,7 +23,7 @@ const BLOQUES_HORARIOS = [
   '17:30-19:00'
 ];
 
-export default function Courses() {
+function CoursesContent() {
   const router = useRouter();
   const { userData } = useStoredUserData();
   const { courses, setCourses } = useProfessorSections(userData?.profesorId);
@@ -99,7 +99,6 @@ export default function Courses() {
   };
 
   return (
-    <ProtectedRoute>
       <View style={{ flex: 1 }}>
         <View style={StylesHeader.header}>
           <Image
@@ -331,7 +330,6 @@ export default function Courses() {
           </View>
         </Modal>
       </View>
-    </ProtectedRoute>
   );
 }
 
@@ -593,3 +591,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#ccc',
   },
 }); 
+
+// El guard envuelve la pantalla completa: así ni los efectos (carga de datos)
+// ni los returns tempranos de carga/error corren sin sesión o con otro rol.
+export default function Courses() {
+  return (
+    <ProtectedRoute allowedRoles={['profesor', 'teacher']}>
+      <CoursesContent />
+    </ProtectedRoute>
+  );
+}
