@@ -23,13 +23,10 @@ export default function AttendanceListStudent() {
     const loadUserData = async () => {
       try {
         const storedData = await AsyncStorage.getItem('userData');
-        console.log('Debug - Stored user data:', storedData);
         if (storedData) {
           const parsedData = JSON.parse(storedData);
-          console.log('Debug - Parsed user data:', parsedData);
           setUserData(parsedData);
         } else {
-          console.log('Debug - No user data found in AsyncStorage');
           setError('No se encontraron datos del usuario');
           setLoading(false);
         }
@@ -44,19 +41,16 @@ export default function AttendanceListStudent() {
 
   useEffect(() => {
     if (!courseId) {
-      console.log('Debug - No courseId provided');
       setError('Falta el ID del curso');
       setLoading(false);
       return;
     }
 
     if (!userData) {
-      console.log('Debug - No userData available yet');
       return; // Esperar a que userData esté disponible
     }
 
     if (!userData.alumnoId) {
-      console.log('Debug - No alumnoId in userData');
       setError('No se encontró el ID del alumno');
       setLoading(false);
       return;
@@ -65,25 +59,17 @@ export default function AttendanceListStudent() {
     const fetchStudentAttendance = async () => {
       try {
         setLoading(true);
-        console.log('Debug - Starting fetch with:', {
-          courseId,
-          alumnoId: userData.alumnoId
-        });
         
         const url = `${API_URL}/api/db/attendance/student?seccion_id=${courseId}&alumno_id=${userData.alumnoId}`;
-        console.log('Debug - Fetching URL:', url);
         
         const response = await fetch(url);
-        console.log('Debug - Response status:', response.status);
         
         if (!response.ok) {
           const errorText = await response.text();
-          console.log('Debug - Error response:', errorText);
           throw new Error(`Error al cargar los datos de asistencia: ${response.status} - ${errorText}`);
         }
         
         const data: StudentAttendanceRow = await response.json();
-        console.log('Debug - Response data:', data);
         
         if (!data || !data.estudiante || !data.asistencia) {
           throw new Error('Los datos recibidos no tienen el formato esperado');

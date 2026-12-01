@@ -153,6 +153,7 @@ export default function CoursesStudent() {
                     </TouchableOpacity>
                   </View>
                 ) : (
+                  <>
                   <CameraView
                     ref={cameraRef}
                     style={styles.camera}
@@ -161,8 +162,10 @@ export default function CoursesStudent() {
                       barcodeTypes: ['qr'],
                     }}
                     onBarcodeScanned={scanned ? undefined : handleBarCodeScanned}
-                  >
-                    <View style={styles.overlay}>
+                  />
+                  {/* CameraView no admite hijos: el overlay va encima, posicionado
+                      en absoluto sobre el modal. */}
+                  <View style={styles.overlay}>
                       <View style={styles.scanFrame} />
                       
                       <View style={styles.zoomIndicator}>
@@ -214,7 +217,7 @@ export default function CoursesStudent() {
                         </View>
                       )}
                     </View>
-                  </CameraView>
+                  </>
                 )}
               </View>
             </View>
@@ -398,6 +401,8 @@ const styles = StyleSheet.create({
   },
   overlay: {
     ...StyleSheet.absoluteFillObject,
+    // Deja pasar los toques a la cámara (enfoque) donde no hay controles.
+    pointerEvents: 'box-none',
     justifyContent: 'center',
     alignItems: 'center',
     width: '100%',

@@ -127,7 +127,6 @@ export default function Courses() {
               </TouchableOpacity>
               {currentClass ? (
                 <>
-                  {console.log('Current Class Data:', currentClass)}
                   {qrData ? (
                     <QRCode 
                       value={qrData}

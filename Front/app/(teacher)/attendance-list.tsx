@@ -141,8 +141,6 @@ export default function AttendanceList() {
                 modulo_id: Number(asistenciaData.modulo_id)
               };
 
-              console.log('Enviando datos:', requestData);
-
               const response = await fetch(`${API_URL}/api/db/attendance/manual`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -153,11 +151,6 @@ export default function AttendanceList() {
                 const errorData = await response.text();
                 throw new Error(`Error al guardar asistencia: ${errorData}`);
               }
-
-              console.log('Registro de asistencia exitoso:', {
-                ...requestData,
-                estado: asistenciaData.estado
-              });
             }
           }
         }
