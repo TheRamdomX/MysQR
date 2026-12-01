@@ -310,8 +310,13 @@ function AttendanceListContent() {
 
               <ScrollView>
                 {(editMode ? (editedAttendance || []) : students).map((student, studentIdx) => (
-                  <View key={student.estudiante} style={styles.row}>
-                    <View style={[styles.cell, styles.nameCell]}>
+                  <View
+                    key={student.estudiante}
+                    // En web cada View apila aparte (z-index: 0): sin subir la
+                    // fila y su celda, las filas siguientes tapan el tooltip.
+                    style={[styles.row, hoveredStudent === student.estudiante && styles.rowHovered]}
+                  >
+                    <View style={[styles.cell, styles.nameCell, hoveredStudent === student.estudiante && styles.rowHovered]}>
                       {Platform.OS === 'web' ? (
                         <div
                           onMouseEnter={() => setHoveredStudent(student.estudiante)}
@@ -422,6 +427,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#ddd',
     paddingVertical: 6,
+  },
+  rowHovered: {
+    zIndex: 10,
   },
   cell: {
     width: 60,
