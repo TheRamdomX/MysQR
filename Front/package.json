@@ -31,7 +31,8 @@
     "react-native-safe-area-context": "5.4.0",
     "react-native-screens": "~4.10.0",
     "react-native-web": "~0.20.0",
-    "xlsx": "^0.18.5"
+    "xlsx": "^0.18.5",
+    "expo-constants": "~17.1.8"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

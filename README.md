@@ -76,13 +76,15 @@ Paquetes compartidos en `Back/pkg/`: `qrcode` (cifrado y store de Redis del QR),
    cd Back
    ```
 
-2. Levantar todo (Postgres, Redis, Traefik y los cuatro servicios) con Docker Compose:
+2. Levantar todo (Postgres, Redis, Traefik, los cuatro servicios y el front de Expo) con Docker Compose:
    ```bash
    make up
    # equivale a: docker compose up -d --build
    ```
 
    La API queda disponible completa en `http://localhost:8088` (Traefik enruta `/api/db`, `/api/qr`, `/api/classes` y `/api/scan` a cada servicio).
+
+   El front (Metro de Expo) queda en el puerto `8081`. Para abrirlo en el celular, escanear con Expo Go el QR que aparece en `make front-logs`; en el navegador, `http://localhost:8081`. `make up` detecta la IP del host en la LAN (`HOST_IP`) para que el celular llegue al bundle y al backend; si detecta la interfaz equivocada se puede forzar con `make up HOST_IP=<ip>`. Con `docker compose up` directo hay que exportar `HOST_IP` a mano.
 
 3. Para bajarlo o ver logs:
    ```bash
@@ -113,9 +115,9 @@ Otros targets útiles: `make build` (compila los cuatro), `make vet`, `make fmt`
    npm install
    ```
 
-3. Si el backend no corre en `localhost`, ajustar la URL base en `services/api.ts` (es el único lugar donde se declara):
-   ```ts
-   export const API_URL = 'http://<tu-ip>:8088';
+3. La URL del backend se resuelve sola en `services/api.ts`: toma la IP de la máquina que sirve el bundle de Expo (la misma que corre el backend en Docker) y usa el puerto `8088`. Si el backend está en otro host, definir la variable de entorno:
+   ```bash
+   EXPO_PUBLIC_API_URL=http://<host>:8088 npx expo start
    ```
 
 4. Iniciar la aplicación:

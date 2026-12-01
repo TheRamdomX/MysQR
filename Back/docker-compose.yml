@@ -139,6 +139,28 @@ services:
       redis: {condition: service_healthy}
     restart: unless-stopped
 
+  front:
+    build:
+      context: ../Front
+    ports:
+      - "8081:8081"
+    environment:
+      # IP del host en la LAN: Expo Go la usa para bajar el bundle y
+      # services/api.ts la reutiliza para llegar al backend (:8088).
+      # `make up` la calcula sola; con `docker compose` directo hay que
+      # exportarla (HOST_IP=<ip> docker compose up -d).
+      REACT_NATIVE_PACKAGER_HOSTNAME: ${HOST_IP:-localhost}
+    volumes:
+      # Código montado para recarga en caliente; node_modules queda el
+      # de la imagen.
+      - ../Front:/app
+      - /app/node_modules
+    # TTY para que el QR de Expo se dibuje en `docker compose logs front`.
+    tty: true
+    stdin_open: true
+    networks: [mysqr-network]
+    restart: unless-stopped
+
 networks:
   mysqr-network:
     driver: bridge
