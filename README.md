@@ -69,17 +69,14 @@ Paquetes compartidos en `Back/pkg/`: `qrcode` (cifrado y store de Redis del QR),
 
 ## Instalación y Ejecución
 
-### Backend
+### Con Docker (todo el proyecto)
 
-1. Navegar al directorio `Back`:
-   ```bash
-   cd Back
-   ```
+El `docker-compose.yml` y el `Makefile` de la raíz del repositorio levantan todo junto.
 
-2. Levantar todo (Postgres, Redis, Traefik, los cuatro servicios y el front de Expo) con Docker Compose:
+1. Desde la raíz del proyecto, levantar Postgres, Redis, Traefik, los cuatro servicios y el front de Expo:
    ```bash
    make up
-   # equivale a: docker compose up -d --build
+   # equivale a: docker compose up -d --build (con HOST_IP calculada)
    ```
 
    La API queda disponible completa en `http://localhost:8088` (Traefik enruta `/api/db`, `/api/qr`, `/api/classes` y `/api/scan` a cada servicio).
@@ -88,13 +85,15 @@ Paquetes compartidos en `Back/pkg/`: `qrcode` (cifrado y store de Redis del QR),
 
    La base se crea con `Back/migrations/001_init.sql` (esquema, funciones de reporte y datos de prueba) la primera vez que arranca Postgres. Los módulos se generan relativos a esa fecha (7 días atrás a 14 adelante, 7 bloques diarios entre 08:30 y 19:00, hora de Chile) y la sección de demo tiene clase en todos. Usuarios de prueba, todos con contraseña `password`: profesor `MysQR`; alumnos `alumno1` a `alumno5`. Para regenerarla (por ejemplo, cuando los módulos quedan atrás): `docker compose down -v && make up`.
 
-3. Para bajarlo o ver logs:
+2. Para bajarlo o ver logs:
    ```bash
    make down
    make logs
    ```
 
-Para desarrollo local sin Docker, todos los servicios comparten un único `go.mod` en la raíz de `Back/` — no hace falta `go mod init` por servicio. Con Postgres y Redis corriendo (por ejemplo, `docker compose up -d postgres redis`), cada uno se levanta con:
+### Backend sin Docker
+
+Para desarrollo local sin Docker, todos los servicios comparten un único `go.mod` en la raíz de `Back/` — no hace falta `go mod init` por servicio. Con Postgres y Redis corriendo (por ejemplo, `docker compose up -d postgres redis` desde la raíz), cada uno se levanta desde `Back/` con:
 
 ```bash
 make run-database   # :8084
