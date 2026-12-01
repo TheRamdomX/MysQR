@@ -69,28 +69,31 @@ Paquetes compartidos en `Back/pkg/`: `qrcode` (cifrado y store de Redis del QR),
 
 ## Instalación y Ejecución
 
-### Backend
+### Con Docker (todo el proyecto)
 
-1. Navegar al directorio `Back`:
-   ```bash
-   cd Back
-   ```
+El `docker-compose.yml` y el `Makefile` de la raíz del repositorio levantan todo junto.
 
-2. Levantar todo (Postgres, Redis, Traefik y los cuatro servicios) con Docker Compose:
+1. Desde la raíz del proyecto, levantar Postgres, Redis, Traefik, los cuatro servicios y el front de Expo:
    ```bash
    make up
-   # equivale a: docker compose up -d --build
+   # equivale a: docker compose up -d --build (con HOST_IP calculada)
    ```
 
    La API queda disponible completa en `http://localhost:8088` (Traefik enruta `/api/db`, `/api/qr`, `/api/classes` y `/api/scan` a cada servicio).
 
-3. Para bajarlo o ver logs:
+   El front (Metro de Expo) queda en el puerto `8081`. Para abrirlo en el celular, escanear con Expo Go el QR que aparece en `make front-logs`; en el navegador, `http://localhost:8081`. `make up` detecta la IP del host en la LAN (`HOST_IP`) para que el celular llegue al bundle y al backend; si detecta la interfaz equivocada se puede forzar con `make up HOST_IP=<ip>`. Con `docker compose up` directo hay que exportar `HOST_IP` a mano.
+
+   La base se crea con `Back/migrations/001_init.sql` (esquema, funciones de reporte y datos de prueba) la primera vez que arranca Postgres. Los módulos se generan relativos a esa fecha (7 días atrás a 14 adelante, 7 bloques diarios entre 08:30 y 19:00, hora de Chile) y la sección de demo tiene clase en todos. Usuarios de prueba, todos con contraseña `password`: profesor `MysQR`; alumnos `alumno1` a `alumno5`. Para regenerarla (por ejemplo, cuando los módulos quedan atrás): `docker compose down -v && make up`.
+
+2. Para bajarlo o ver logs:
    ```bash
    make down
    make logs
    ```
 
-Para desarrollo local sin Docker, todos los servicios comparten un único `go.mod` en la raíz de `Back/` — no hace falta `go mod init` por servicio. Con Postgres y Redis corriendo (por ejemplo, `docker compose up -d postgres redis`), cada uno se levanta con:
+### Backend sin Docker
+
+Para desarrollo local sin Docker, todos los servicios comparten un único `go.mod` en la raíz de `Back/` — no hace falta `go mod init` por servicio. Con Postgres y Redis corriendo (por ejemplo, `docker compose up -d postgres redis` desde la raíz), cada uno se levanta desde `Back/` con:
 
 ```bash
 make run-database   # :8084
@@ -113,9 +116,9 @@ Otros targets útiles: `make build` (compila los cuatro), `make vet`, `make fmt`
    npm install
    ```
 
-3. Si el backend no corre en `localhost`, ajustar la URL base en `services/api.ts` (es el único lugar donde se declara):
-   ```ts
-   export const API_URL = 'http://<tu-ip>:8088';
+3. La URL del backend se resuelve sola en `services/api.ts`: toma la IP de la máquina que sirve el bundle de Expo (la misma que corre el backend en Docker) y usa el puerto `8088`. Si el backend está en otro host, definir la variable de entorno:
+   ```bash
+   EXPO_PUBLIC_API_URL=http://<host>:8088 npx expo start
    ```
 
 4. Iniciar la aplicación:

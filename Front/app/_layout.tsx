@@ -21,7 +21,7 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <Stack initialRouteName="(auth)/index" screenOptions={{ headerShown: false }}>
+        <Stack screenOptions={{ headerShown: false }}>
           {/* Public Routes - Only accessible when NOT authenticated */}
           <Stack.Screen name="(auth)/index" options={{ animation: 'none' }} />
           <Stack.Screen name="(auth)/role-select" />

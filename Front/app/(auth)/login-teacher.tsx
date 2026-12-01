@@ -20,7 +20,6 @@ export default function LoginScreen() {
 
         setIsLoading(true);
         try {
-            console.log('Intentando conectar a:', `${API_URL}/api/qr/login`);
             const response = await fetch(`${API_URL}/api/qr/login`, {
                 method: 'POST',
                 headers: {
@@ -33,9 +32,7 @@ export default function LoginScreen() {
                 }),
             });
 
-            console.log('Status de la respuesta:', response.status);
             const responseText = await response.text();
-            console.log('Respuesta del servidor:', responseText);
 
             let data;
             try {
@@ -47,14 +44,12 @@ export default function LoginScreen() {
             }
 
             if (response.ok) {
-                console.log('Datos recibidos del backend:', data);
                 const userData = {
                     id: data.id,
                     rol: data.rol,
                     rut: data.rut,
                     profesorId: data.profesor_id
                 };
-                console.log('userData que se guardará:', userData);
                 await login(data.token, userData);
                 
                 setUsuario('');
@@ -122,7 +117,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
     },
     overlay: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         backgroundColor: 'rgba(0,0,0,0.3)',
     },
     container: { 

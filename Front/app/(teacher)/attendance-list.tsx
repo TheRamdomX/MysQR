@@ -10,7 +10,7 @@ import { SectionAttendanceRow } from '@/types/domain';
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const isWeb = Platform.OS === 'web';
 
-export default function AttendanceList() {
+function AttendanceListContent() {
   const router = useRouter();
   const { courseId } = useLocalSearchParams();
   const [students, setStudents] = useState<SectionAttendanceRow[]>([]);
@@ -141,8 +141,6 @@ export default function AttendanceList() {
                 modulo_id: Number(asistenciaData.modulo_id)
               };
 
-              console.log('Enviando datos:', requestData);
-
               const response = await fetch(`${API_URL}/api/db/attendance/manual`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -153,11 +151,6 @@ export default function AttendanceList() {
                 const errorData = await response.text();
                 throw new Error(`Error al guardar asistencia: ${errorData}`);
               }
-
-              console.log('Registro de asistencia exitoso:', {
-                ...requestData,
-                estado: asistenciaData.estado
-              });
             }
           }
         }
@@ -262,7 +255,6 @@ export default function AttendanceList() {
   }
 
   return (
-    <ProtectedRoute>
       <View style={{ flex: 1, backgroundColor: '#f5f5f5' }}>
         <View style={StylesHeader.header}>
           <TouchableOpacity onPress={() => router.push('/courses')} style={styles.backButton}>
@@ -303,7 +295,7 @@ export default function AttendanceList() {
         </View>
 
         <View style={styles.containerCentered}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tableScroll}>
             <View style={styles.tableCard}>
               <View style={styles.headerRowRounded}>
                 <View style={[styles.cell, styles.nameCell]}>
@@ -318,8 +310,13 @@ export default function AttendanceList() {
 
               <ScrollView>
                 {(editMode ? (editedAttendance || []) : students).map((student, studentIdx) => (
-                  <View key={student.estudiante} style={styles.row}>
-                    <View style={[styles.cell, styles.nameCell]}>
+                  <View
+                    key={student.estudiante}
+                    // En web cada View apila aparte (z-index: 0): sin subir la
+                    // fila y su celda, las filas siguientes tapan el tooltip.
+                    style={[styles.row, hoveredStudent === student.estudiante && styles.rowHovered]}
+                  >
+                    <View style={[styles.cell, styles.nameCell, hoveredStudent === student.estudiante && styles.rowHovered]}>
                       {Platform.OS === 'web' ? (
                         <div
                           onMouseEnter={() => setHoveredStudent(student.estudiante)}
@@ -376,7 +373,6 @@ export default function AttendanceList() {
           </TouchableOpacity>
         </View>
       </View>
-    </ProtectedRoute>
   );
 }
 
@@ -401,6 +397,11 @@ const StylesHeader = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  // Sin este tope, el padre (alignItems: 'center') le da el ancho de la
+  // tabla y queda cortada a ambos lados sin poder desplazarse.
+  tableScroll: {
+    maxWidth: '100%',
+  },
   containerCentered: {
     flex: 1,
     justifyContent: 'center',
@@ -426,6 +427,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#ddd',
     paddingVertical: 6,
+  },
+  rowHovered: {
+    zIndex: 10,
   },
   cell: {
     width: 60,
@@ -646,3 +650,13 @@ const styles = StyleSheet.create({
     transform: [{ scale: 1 }],
   },
 });
+
+// El guard envuelve la pantalla completa: así ni los efectos (carga de datos)
+// ni los returns tempranos de carga/error corren sin sesión o con otro rol.
+export default function AttendanceList() {
+  return (
+    <ProtectedRoute allowedRoles={['profesor', 'teacher']}>
+      <AttendanceListContent />
+    </ProtectedRoute>
+  );
+}

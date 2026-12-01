@@ -25,7 +25,6 @@ export default function LoginScreen() {
 
         setIsLoading(true);
         try {
-            console.log('Intentando conectar a:', `${API_URL}/api/qr/login`);
             const response = await fetch(`${API_URL}/api/qr/login`, {
                 method: 'POST',
                 headers: {
@@ -38,9 +37,7 @@ export default function LoginScreen() {
                 }),
             });
 
-            console.log('Status de la respuesta:', response.status);
             const responseText = await response.text();
-            console.log('Respuesta del servidor:', responseText);
 
             let data;
             try {
@@ -193,7 +190,7 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
     },
     overlay: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         backgroundColor: 'rgba(0,0,0,0.3)',
     },
     container: { 

@@ -1,12 +1,16 @@
-CREATE TABLE IF NOT EXISTS Profesores (
-                                          ID int PRIMARY KEY,
-                                          Rut int,
-                                          Nombre varchar,
-                                          Apellido varchar,
-                                          Rol int
+-- Esquema y datos de prueba de MysQR.
+-- Postgres lo aplica solo al crear el volumen (docker-entrypoint-initdb.d).
+-- Para regenerar la base: docker compose down -v && make up
+
+CREATE TABLE Profesores (
+    ID int PRIMARY KEY,
+    Rut int,
+    Nombre varchar,
+    Apellido varchar,
+    Rol int
 );
 
-CREATE TABLE IF NOT EXISTS Alumnos (
+CREATE TABLE Alumnos (
     ID int PRIMARY KEY,
     Rut int,
     Nombre varchar,
@@ -14,382 +18,191 @@ CREATE TABLE IF NOT EXISTS Alumnos (
     Email varchar
 );
 
-CREATE TABLE IF NOT EXISTS Asignaturas (
+CREATE TABLE Asignaturas (
     ID SERIAL PRIMARY KEY,
     Codigo VARCHAR(20) UNIQUE NOT NULL,
     Nombre VARCHAR(100) NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS Secciones (
-                                         ID SERIAL PRIMARY KEY,
-                                         AsignaturaID int,
-                                         ProfesorID int,
-                                         Ubicacion varchar
+CREATE TABLE Secciones (
+    ID SERIAL PRIMARY KEY,
+    AsignaturaID int REFERENCES Asignaturas(ID),
+    ProfesorID int REFERENCES Profesores(ID),
+    Ubicacion varchar
 );
 
-CREATE TABLE IF NOT EXISTS Modulos (
+CREATE TABLE Modulos (
     ID int PRIMARY KEY,
     Fecha date,
     HoraInicio time,
     HoraFin time
 );
 
-CREATE TABLE IF NOT EXISTS ProgramacionClases (
-    ID int PRIMARY KEY,
-    SeccionID int,
-    ModuloID int,
+-- ID autogenerado: el servicio inserta sin ID (carga CSV).
+CREATE TABLE ProgramacionClases (
+    ID SERIAL PRIMARY KEY,
+    SeccionID int REFERENCES Secciones(ID),
+    ModuloID int REFERENCES Modulos(ID),
     TipoSesion int
 );
 
-CREATE TABLE IF NOT EXISTS Inscripciones (
-    ID int PRIMARY KEY,
-    AlumnoID int,
-    SeccionID int
+-- ID autogenerado: el servicio inserta sin ID (carga CSV, registro de alumno).
+CREATE TABLE Inscripciones (
+    ID SERIAL PRIMARY KEY,
+    AlumnoID int REFERENCES Alumnos(ID),
+    SeccionID int REFERENCES Secciones(ID)
 );
 
-CREATE TABLE IF NOT EXISTS Asistencia (
-                                          ID bigserial,
-                                          AlumnoID int NOT NULL,
-                                          SeccionID int NOT NULL,
-                                          ModuloID int NOT NULL,
-                                          FechaRegistro timestamp NOT NULL,
-                                          ManualInd int NOT NULL,
-                                          PRIMARY KEY (ID, SeccionID)
-    ) PARTITION BY LIST (SeccionID);
+CREATE TABLE Asistencia (
+    ID bigserial,
+    AlumnoID int NOT NULL REFERENCES Alumnos(ID),
+    SeccionID int NOT NULL REFERENCES Secciones(ID),
+    ModuloID int NOT NULL REFERENCES Modulos(ID),
+    FechaRegistro timestamp NOT NULL,
+    ManualInd int NOT NULL,
+    PRIMARY KEY (ID, SeccionID)
+) PARTITION BY LIST (SeccionID);
 
-CREATE TABLE IF NOT EXISTS ReporteAsistencia (
-                                                 ID bigserial,
-                                                 AlumnoID int NOT NULL,
-                                                 SeccionID int NOT NULL,
-                                                 ModuloID int NOT NULL,
-                                                 EstadoSesion varchar,
-                                                 PRIMARY KEY (ID, SeccionID)
-    ) PARTITION BY LIST (SeccionID);
+CREATE TABLE ReporteAsistencia (
+    ID bigserial,
+    AlumnoID int NOT NULL REFERENCES Alumnos(ID),
+    SeccionID int NOT NULL REFERENCES Secciones(ID),
+    ModuloID int NOT NULL REFERENCES Modulos(ID),
+    EstadoSesion varchar,
+    PRIMARY KEY (ID, SeccionID)
+) PARTITION BY LIST (SeccionID);
 
-CREATE TABLE IF NOT EXISTS QRGenerado (
-                                          ID int PRIMARY KEY,
-                                          ProfesorID int,
-                                          ModuloID int,
-                                          FechaRegistro timestamp,
-                                          MAC varchar
+-- Partición propia para la sección de demo y una DEFAULT para las secciones
+-- que se crean después (carga CSV), que si no fallarían al insertar.
+CREATE TABLE asistencia_50 PARTITION OF Asistencia FOR VALUES IN (50);
+CREATE TABLE asistencia_default PARTITION OF Asistencia DEFAULT;
+CREATE TABLE reporte_asistencia_50 PARTITION OF ReporteAsistencia FOR VALUES IN (50);
+CREATE TABLE reporte_asistencia_default PARTITION OF ReporteAsistencia DEFAULT;
+
+CREATE TABLE QRGenerado (
+    ID SERIAL PRIMARY KEY,
+    ProfesorID int REFERENCES Profesores(ID),
+    ModuloID int REFERENCES Modulos(ID),
+    FechaRegistro timestamp,
+    MAC varchar
 );
 
-CREATE TABLE IF NOT EXISTS LogIn (
-                                     ID int PRIMARY KEY,
-                                     Rol varchar,
-                                     FechaRegistro timestamp,
-                                     Rut int,
-                                     MAC varchar
+CREATE TABLE LogIn (
+    ID SERIAL PRIMARY KEY,
+    Rol varchar,
+    FechaRegistro timestamp,
+    Rut int,
+    MAC varchar
 );
 
-CREATE TABLE IF NOT EXISTS MACs (
-                                    ID int PRIMARY KEY,
-                                    AlumnoID int,
-                                    FechaRegistro timestamp,
-                                    MAC varchar
+CREATE TABLE MACs (
+    ID SERIAL PRIMARY KEY,
+    AlumnoID int REFERENCES Alumnos(ID),
+    FechaRegistro timestamp,
+    MAC varchar
 );
 
-CREATE TABLE IF NOT EXISTS AUTH (
-                                    id SERIAL PRIMARY KEY,
-                                    username VARCHAR(50) UNIQUE NOT NULL,
+CREATE TABLE AUTH (
+    id SERIAL PRIMARY KEY,
+    username VARCHAR(50) UNIQUE NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     rol VARCHAR(20) NOT NULL,
     ProfesorID int REFERENCES Profesores(ID),
     AlumnoID int REFERENCES Alumnos(ID),
     Rut int NOT NULL,
     CONSTRAINT check_rol_id CHECK (
-(rol = 'profesor' AND ProfesorID IS NOT NULL AND AlumnoID IS NULL) OR
-(rol = 'alumno' AND AlumnoID IS NOT NULL AND ProfesorID IS NULL)
+        (rol = 'profesor' AND ProfesorID IS NOT NULL AND AlumnoID IS NULL) OR
+        (rol = 'alumno' AND AlumnoID IS NOT NULL AND ProfesorID IS NULL)
     )
-    );
+);
 
-ALTER TABLE Secciones ADD FOREIGN KEY (AsignaturaID) REFERENCES Asignaturas(ID);
-ALTER TABLE Secciones ADD FOREIGN KEY (ProfesorID) REFERENCES Profesores(ID);
-ALTER TABLE ProgramacionClases ADD FOREIGN KEY (SeccionID) REFERENCES Secciones(ID);
-ALTER TABLE ProgramacionClases ADD FOREIGN KEY (ModuloID) REFERENCES Modulos(ID);
-ALTER TABLE Inscripciones ADD FOREIGN KEY (AlumnoID) REFERENCES Alumnos(ID);
-ALTER TABLE Inscripciones ADD FOREIGN KEY (SeccionID) REFERENCES Secciones(ID);
-ALTER TABLE Asistencia ADD FOREIGN KEY (AlumnoID) REFERENCES Alumnos(ID);
-ALTER TABLE Asistencia ADD FOREIGN KEY (SeccionID) REFERENCES Secciones(ID);
-ALTER TABLE Asistencia ADD FOREIGN KEY (ModuloID) REFERENCES Modulos(ID);
-ALTER TABLE QRGenerado ADD FOREIGN KEY (ProfesorID) REFERENCES Profesores(ID);
-ALTER TABLE QRGenerado ADD FOREIGN KEY (ModuloID) REFERENCES Modulos(ID);
-ALTER TABLE ReporteAsistencia ADD FOREIGN KEY (AlumnoID) REFERENCES Alumnos(ID);
-ALTER TABLE ReporteAsistencia ADD FOREIGN KEY (SeccionID) REFERENCES Secciones(ID);
-ALTER TABLE ReporteAsistencia ADD FOREIGN KEY (ModuloID) REFERENCES Modulos(ID);
-ALTER TABLE MACs ADD FOREIGN KEY (AlumnoID) REFERENCES Alumnos(ID);
+-- ---------------------------------------------------------------------------
+-- Datos de prueba
+-- ---------------------------------------------------------------------------
 
--- Insertar datos
-
-
--- Insertar profesores
 INSERT INTO Profesores (ID, Rut, Nombre, Apellido, Rol) VALUES
-                                                            (1, 11111111, 'Juan', 'Pérez', 1),
-                                                            (2, 22222222, 'María', 'González', 1),
-                                                            (3, 33333333, 'Carlos', 'Rodríguez', 1);
+    (1, 11111111, 'Juan', 'Pérez', 1),
+    (2, 22222222, 'María', 'González', 1),
+    (3, 33333333, 'Carlos', 'Rodríguez', 1);
 
--- Insertar alumnos
-INSERT INTO Alumnos (ID, Rut, Nombre, Apellido) VALUES
-                                                    (1, 11111111, 'Ana', 'Martínez'),
-                                                    (2, 22222222, 'Pedro', 'Sánchez'),
-                                                    (3, 33333333, 'Laura', 'López'),
-                                                    (4, 44444444, 'Diego', 'Ramírez'),
-                                                    (5, 55555555, 'Camila', 'Torres');
+INSERT INTO Alumnos (ID, Rut, Nombre, NombreCompleto, Email) VALUES
+    (1, 11111111, 'Eduardo', 'Eduardo Valenzuela', 'eduardo.valenzuela@example.com'),
+    (2, 22222222, 'Pedro', 'Pedro Sánchez', 'pedro.sanchez@example.com'),
+    (3, 33333333, 'Laura', 'Laura Romero', 'laura.lopez@example.com'),
+    (4, 44444444, 'Diego', 'Diego Ramírez', 'diego.ramirez@example.com'),
+    (5, 55555555, 'Camila', 'Camila Torres', 'camila.torres@example.com');
 
--- Insertar asignaturas
 INSERT INTO Asignaturas (ID, Nombre, Codigo) VALUES
-                                                 (50, 'MysQR', 'Feria01');
+    (50, 'MysQR', 'Feria01');
 
 INSERT INTO Secciones (ID, AsignaturaID, ProfesorID, Ubicacion) VALUES
-                                                                    (50, 50, 1, 'Sala Estudio');
-
-
--- Insertar módulos
-INSERT INTO Modulos (ID, Fecha, HoraInicio, HoraFin) VALUES
-(1, CURRENT_DATE - 1, '08:30', '10:00'),
-(2, CURRENT_DATE - 1, '10:00', '11:30'),
-(3, CURRENT_DATE - 1, '11:30', '13:00'),
-                                                         (4, CURRENT_DATE - 1, '13:00', '14:30'),
-                                                         (5, CURRENT_DATE - 1, '14:30', '16:00'),
-                                                         (6, CURRENT_DATE - 1, '16:00', '17:30'),
-                                                         (7, CURRENT_DATE - 1, '17:30', '19:00'),
-                                                         (8, CURRENT_DATE , '08:30', '10:00'),
-                                                         (9, CURRENT_DATE , '10:00', '11:30'),
-                                                         (10, CURRENT_DATE , '11:30', '13:00'),
-                                                         (11, CURRENT_DATE , '13:00', '14:30'),
-                                                         (12, CURRENT_DATE , '14:30', '16:00'),
-                                                         (13, CURRENT_DATE , '16:00', '17:30'),
-                                                         (14, CURRENT_DATE , '17:30', '19:00'),
-                                                         (15, CURRENT_DATE + 1, '08:30', '10:00'),
-                                                         (16, CURRENT_DATE + 1, '10:00', '11:30'),
-                                                         (17, CURRENT_DATE + 1, '11:30', '13:00'),
-                                                         (18, CURRENT_DATE + 1, '13:00', '14:30'),
-                                                         (19, CURRENT_DATE + 1, '14:30', '16:00'),
-                                                         (20, CURRENT_DATE + 1, '16:00', '17:30'),
-                                                         (21, CURRENT_DATE + 1, '17:30', '19:00'),
-                                                         (22, CURRENT_DATE - 2, '08:30', '10:00'),
-                                                         (23, CURRENT_DATE - 2, '10:00', '11:30'),
-                                                         (24, CURRENT_DATE - 2, '11:30', '13:00'),
-                                                         (25, CURRENT_DATE - 2, '13:00', '14:30'),
-                                                         (26, CURRENT_DATE - 2, '14:30', '16:00'),
-                                                         (27, CURRENT_DATE - 2, '16:00', '17:30'),
-                                                         (28, CURRENT_DATE - 2, '17:30', '19:00');
-
--- Insertar programación de clases
-INSERT INTO ProgramacionClases (SeccionID, ModuloID, TipoSesion) VALUES
-                                                                         (50, 189, 1),
-                                                                         ( 50, 190, 1),
-                                                                         (50, 191, 1);
-                                                                         (3, 1, 3, 1),
-                                                                         (4, 1, 4, 1),
-                                                                         (5, 2, 5, 1),
-                                                                         (6, 2, 6, 1),
-                                                                         (7, 2, 7, 1),
-                                                                         (8, 2, 8, 1),
-                                                                         (9, 3, 9, 1),
-                                                                         (10, 3, 10, 1),
-                                                                         (11, 3, 11, 1),
-                                                                         (12, 3, 12, 1);
-
--- Insertar inscripciones de alumnos en secciones
-INSERT INTO Inscripciones (ID, AlumnoID, SeccionID) VALUES
-                                                        ( 1, 50),
-                                                        (2, 50),
-                                                        (3, 50),
-                                                        (4, 50),
-                                                        (5, 50);
-                                                        (6, 1, 2),
-                                                        (7, 2, 2),
-                                                        (8, 3, 2),
-                                                        (9, 4, 2),
-                                                        (10, 5, 2),
-                                                        (11, 1, 3),
-                                                        (12, 2, 3),
-                                                        (13, 3, 3),
-                                                        (14, 4, 3),
-                                                        (15, 5, 3);
-
-CREATE TABLE asistencia_1 PARTITION OF asistencia
-    FOR VALUES IN (1);
-
-CREATE TABLE asistencia_2 PARTITION OF asistencia
-    FOR VALUES IN (2);
-
-CREATE TABLE asistencia_3 PARTITION OF asistencia
-    FOR VALUES IN (3);
-
-CREATE TABLE asistencia_4 PARTITION OF asistencia
-    FOR VALUES IN (4);
-
-CREATE TABLE asistencia_5 PARTITION OF asistencia
-    FOR VALUES IN (5);
-
-CREATE TABLE reporte_asistencia_1 PARTITION OF ReporteAsistencia
-    FOR VALUES IN (1);
-
-CREATE TABLE reporte_asistencia_2 PARTITION OF ReporteAsistencia
-    FOR VALUES IN (2);
-
-CREATE TABLE reporte_asistencia_3 PARTITION OF ReporteAsistencia
-    FOR VALUES IN (3);
-
-CREATE TABLE reporte_asistencia_4 PARTITION OF ReporteAsistencia
-    FOR VALUES IN (4);
-
-CREATE TABLE reporte_asistencia_5 PARTITION OF ReporteAsistencia
-    FOR VALUES IN (5);
-
-CREATE TABLE asistencia_1 PARTITION OF asistencia
-FOR VALUES IN (1);
-
-CREATE TABLE asistencia_2 PARTITION OF asistencia
-FOR VALUES IN (2);
-
-CREATE TABLE asistencia_3 PARTITION OF asistencia
-FOR VALUES IN (3);
-
-CREATE TABLE asistencia_4 PARTITION OF asistencia
-FOR VALUES IN (4);
-
-CREATE TABLE asistencia_5 PARTITION OF asistencia
-FOR VALUES IN (5);
-
-CREATE TABLE asistencia_9 PARTITION OF asistencia
-FOR VALUES IN (9);
-
-CREATE TABLE asistencia_10 PARTITION OF asistencia
-FOR VALUES IN (10);
-
-CREATE TABLE asistencia_11 PARTITION OF asistencia
-FOR VALUES IN (11);
-
-CREATE TABLE asistencia_12 PARTITION OF asistencia
-FOR VALUES IN (12);
-
-CREATE TABLE reporte_asistencia_1 PARTITION OF ReporteAsistencia
-FOR VALUES IN (1);
-
-CREATE TABLE reporte_asistencia_2 PARTITION OF ReporteAsistencia
-FOR VALUES IN (2);
-
-CREATE TABLE reporte_asistencia_3 PARTITION OF ReporteAsistencia
-FOR VALUES IN (3);
-
-CREATE TABLE reporte_asistencia_4 PARTITION OF ReporteAsistencia
-FOR VALUES IN (4);
-
-CREATE TABLE reporte_asistencia_5 PARTITION OF ReporteAsistencia
-FOR VALUES IN (5);
-
-CREATE TABLE reporte_asistencia_9 PARTITION OF ReporteAsistencia
-FOR VALUES IN (9);
-
-CREATE TABLE reporte_asistencia_10 PARTITION OF ReporteAsistencia
-FOR VALUES IN (10);
-
-CREATE TABLE reporte_asistencia_11 PARTITION OF ReporteAsistencia
-FOR VALUES IN (11);
-
-CREATE TABLE reporte_asistencia_12 PARTITION OF ReporteAsistencia
-FOR VALUES IN (12);
-
-CREATE TABLE reporte_asistencia_13 PARTITION OF ReporteAsistencia
-FOR VALUES IN (13);
-
-CREATE TABLE reporte_asistencia_14 PARTITION OF ReporteAsistencia
-FOR VALUES IN (14);
-
-CREATE TABLE reporte_asistencia_15 PARTITION OF ReporteAsistencia
-FOR VALUES IN (15);
-
-CREATE TABLE reporte_asistencia_16 PARTITION OF ReporteAsistencia
-FOR VALUES IN (16);
-
-CREATE TABLE reporte_asistencia_17 PARTITION OF ReporteAsistencia
-FOR VALUES IN (17);
-
-CREATE TABLE reporte_asistencia_18 PARTITION OF ReporteAsistencia
-FOR VALUES IN (18);
-
-CREATE TABLE reporte_asistencia_19 PARTITION OF ReporteAsistencia
-FOR VALUES IN (19);
-
-
-CREATE TABLE reporte_asistencia_20 PARTITION OF ReporteAsistencia
-FOR VALUES IN (20);
-
-CREATE TABLE reporte_asistencia_21 PARTITION OF ReporteAsistencia
-FOR VALUES IN (21);
-
-
-CREATE TABLE asistencia_14 PARTITION OF asistencia
-FOR VALUES IN (14);
-
-CREATE TABLE asistencia_15 PARTITION OF asistencia
-FOR VALUES IN (15);
-
-CREATE TABLE asistencia_16 PARTITION OF asistencia
-FOR VALUES IN (16);
-
-CREATE TABLE asistencia_17 PARTITION OF asistencia
-FOR VALUES IN (17);
-
-CREATE TABLE asistencia_18 PARTITION OF asistencia
-FOR VALUES IN (18);
-
-CREATE TABLE asistencia_19 PARTITION OF asistencia
-FOR VALUES IN (19);
-
-CREATE TABLE asistencia_20 PARTITION OF asistencia
-FOR VALUES IN (20);
-
-CREATE TABLE asistencia_21 PARTITION OF asistencia
-FOR VALUES IN (21);
-
-CREATE TABLE asistencia_50 PARTITION OF asistencia
-FOR VALUES IN (50);
-
-CREATE TABLE reporte_asistencia_50 PARTITION OF ReporteAsistencia
-FOR VALUES IN (50);
-
-
-
-    -- Insertar registros de asistencia
-INSERT INTO Asistencia (ID, AlumnoID, SeccionID, ModuloID, FechaRegistro, ManualInd) VALUES
-                                                                                         (1, 1, 1, 1, CURRENT_TIMESTAMP, 0),
-                                                                                         (2, 2, 1, 1, CURRENT_TIMESTAMP, 0),
-                                                                                         (3, 3, 3, 2, CURRENT_TIMESTAMP, 0);
-
--- Insertar reportes de asistencia
-INSERT INTO ReporteAsistencia (ID, AlumnoID, SeccionID, ModuloID, EstadoSesion) VALUES
-                                                                                    (1, 1, 1, 1, 'Presente'),
-                                                                                    (2, 1, 1, 1, 'Presente'),
-                                                                                    (3, 1, 1, 3, 'Presente');
-
--- Insertar registros de QR generados por profesores
-INSERT INTO QRGenerado (ID, ProfesorID, ModuloID, FechaRegistro, MAC) VALUES
-                                                                          (1, 1, 1, CURRENT_TIMESTAMP, '00:1B:44:11:3A:B7'),
-                                                                          (2, 2, 3, CURRENT_TIMESTAMP, '00:0D:3C:04:78:5B'),
-                                                                          (3, 3, 5, CURRENT_TIMESTAMP, '00:1C:B3:08:76:21');
-
--- Insertar registros de login
-INSERT INTO LogIn (ID, Rol, FechaRegistro, Rut, MAC) VALUES
-                                                         (1, 'profesor', CURRENT_TIMESTAMP, 12345678, '00:1B:44:11:3A:B7'),
-                                                         (2, 'alumno', CURRENT_TIMESTAMP, 11111111, '00:0D:3C:04:78:5B');
-
--- Insertar usuarios en AUTH
-INSERT INTO AUTH (username, password_hash, rol, ProfesorID, AlumnoID, Rut)
-VALUES ('MysQR', 'password', 'profesor', 50, NULL, 11111111);
-
-
--- Insertar direcciones MAC de alumnos
-INSERT INTO MACs (ID, AlumnoID, FechaRegistro, MAC) VALUES
-                                                        (1, 1, CURRENT_TIMESTAMP, '00:1B:44:11:3A:B7'),
-                                                        (2, 2, CURRENT_TIMESTAMP, '00:0D:3C:04:78:5B'),
-                                                        (3, 3, CURRENT_TIMESTAMP, '00:1C:B3:08:76:21');
-
-
-
+    (50, 50, 1, 'Sala Estudio');
+
+-- Módulos: 7 bloques diarios desde 7 días atrás hasta 14 días adelante,
+-- relativos a la fecha en que se crea la base. Las horas son locales: el
+-- servidor corre con timezone America/Santiago (ver docker-compose.yml).
+-- ID = día * 7 + bloque, con día 0 = CURRENT_DATE - 7.
+INSERT INTO Modulos (ID, Fecha, HoraInicio, HoraFin)
+SELECT d * 7 + b + 1,
+       CURRENT_DATE - 7 + d,
+       bloques.inicio,
+       bloques.fin
+FROM generate_series(0, 21) AS d
+CROSS JOIN (VALUES
+    (0, time '08:30', time '10:00'),
+    (1, time '10:00', time '11:30'),
+    (2, time '11:30', time '13:00'),
+    (3, time '13:00', time '14:30'),
+    (4, time '14:30', time '16:00'),
+    (5, time '16:00', time '17:30'),
+    (6, time '17:30', time '19:00')
+) AS bloques(b, inicio, fin);
+
+-- La sección de demo tiene clase en todos los módulos, así el profesor
+-- siempre tiene una clase vigente dentro del horario 08:30-19:00.
+INSERT INTO ProgramacionClases (SeccionID, ModuloID, TipoSesion)
+SELECT 50, ID, 1 FROM Modulos ORDER BY ID;
+
+INSERT INTO Inscripciones (AlumnoID, SeccionID) VALUES
+    (1, 50), (2, 50), (3, 50), (4, 50), (5, 50);
+
+-- Asistencia de ejemplo en el primer bloque de los días pasados.
+INSERT INTO Asistencia (AlumnoID, SeccionID, ModuloID, FechaRegistro, ManualInd)
+SELECT a.ID, 50, m.ID, m.Fecha + m.HoraInicio + interval '10 minutes', 0
+FROM Modulos m
+JOIN Alumnos a ON (a.ID + m.ID) % 3 <> 0
+WHERE m.Fecha < CURRENT_DATE AND m.HoraInicio = time '08:30';
+
+INSERT INTO QRGenerado (ProfesorID, ModuloID, FechaRegistro, MAC) VALUES
+    (1, 1, CURRENT_TIMESTAMP, '00:1B:44:11:3A:B7'),
+    (2, 3, CURRENT_TIMESTAMP, '00:0D:3C:04:78:5B'),
+    (3, 5, CURRENT_TIMESTAMP, '00:1C:B3:08:76:21');
+
+INSERT INTO LogIn (Rol, FechaRegistro, Rut, MAC) VALUES
+    ('profesor', CURRENT_TIMESTAMP, 11111111, '00:1B:44:11:3A:B7'),
+    ('alumno', CURRENT_TIMESTAMP, 11111111, '00:0D:3C:04:78:5B');
+
+INSERT INTO MACs (AlumnoID, FechaRegistro, MAC) VALUES
+    (1, CURRENT_TIMESTAMP, '00:1B:44:11:3A:B7'),
+    (2, CURRENT_TIMESTAMP, '00:0D:3C:04:78:5B'),
+    (3, CURRENT_TIMESTAMP, '00:1C:B3:08:76:21');
+
+-- Credenciales (la contraseña se compara en texto plano en qr/pkg/database).
+INSERT INTO AUTH (username, password_hash, rol, ProfesorID, AlumnoID, Rut) VALUES
+    ('MysQR',   'password', 'profesor', 1, NULL, 11111111),
+    ('alumno1', 'password', 'alumno', NULL, 1, 11111111),
+    ('alumno2', 'password', 'alumno', NULL, 2, 22222222),
+    ('alumno3', 'password', 'alumno', NULL, 3, 33333333),
+    ('alumno4', 'password', 'alumno', NULL, 4, 44444444),
+    ('alumno5', 'password', 'alumno', NULL, 5, 55555555);
+
+-- Las secuencias deben quedar por sobre los IDs insertados a mano.
+SELECT setval(pg_get_serial_sequence('asignaturas', 'id'), (SELECT max(ID) FROM Asignaturas));
+SELECT setval(pg_get_serial_sequence('secciones', 'id'), (SELECT max(ID) FROM Secciones));
+
+-- ---------------------------------------------------------------------------
+-- Funciones de reporte
+-- ---------------------------------------------------------------------------
 
 CREATE OR REPLACE FUNCTION obtener_asistencia_por_seccion(seccion_id_input INT)
 RETURNS JSONB AS $$
@@ -439,7 +252,10 @@ FROM (
                      END,
                      'alumno_id', a.ID,
                      'modulo_id', m.ID
-                 ) ORDER BY m.Fecha
+                 )
+                 -- Varias sesiones el mismo día comparten clave MM-DD y la
+                 -- última gana: se ordena para que gane una 'presente'.
+                 ORDER BY m.Fecha, ra.EstadoSesion ILIKE 'presente', m.HoraInicio
              ) AS asistencia
          FROM ReporteAsistencia ra
                   JOIN Alumnos a ON a.ID = ra.AlumnoID
@@ -511,7 +327,7 @@ SELECT jsonb_build_object(
                                    WHEN ra.EstadoSesion ILIKE 'presente' THEN '🟢'
                                    ELSE '🔴'
                                    END
-                                   ORDER BY m.Fecha
+                                   ORDER BY m.Fecha, ra.EstadoSesion ILIKE 'presente', m.HoraInicio
                        ),
                        '{}'::jsonb
                              )

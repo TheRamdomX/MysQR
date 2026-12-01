@@ -12,7 +12,7 @@ import { scanAttendance } from '@/services/studentApi';
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const isWeb = Platform.OS === 'web';
 
-export default function CoursesStudent() {
+function CoursesStudentContent() {
   const router = useRouter();
   const { userData, userToken } = useAuth();
   const { courses } = useStudentCourses(userData?.alumnoId);
@@ -95,7 +95,6 @@ export default function CoursesStudent() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <ProtectedRoute allowedRoles={['alumno', 'student']}>
         <View style={styles.mainContainer}>
           <View style={styles.header}>
             <Image
@@ -153,6 +152,7 @@ export default function CoursesStudent() {
                     </TouchableOpacity>
                   </View>
                 ) : (
+                  <>
                   <CameraView
                     ref={cameraRef}
                     style={styles.camera}
@@ -161,8 +161,10 @@ export default function CoursesStudent() {
                       barcodeTypes: ['qr'],
                     }}
                     onBarcodeScanned={scanned ? undefined : handleBarCodeScanned}
-                  >
-                    <View style={styles.overlay}>
+                  />
+                  {/* CameraView no admite hijos: el overlay va encima, posicionado
+                      en absoluto sobre el modal. */}
+                  <View style={styles.overlay}>
                       <View style={styles.scanFrame} />
                       
                       <View style={styles.zoomIndicator}>
@@ -214,13 +216,12 @@ export default function CoursesStudent() {
                         </View>
                       )}
                     </View>
-                  </CameraView>
+                  </>
                 )}
               </View>
             </View>
           </Modal>
         </View>
-      </ProtectedRoute>
     </GestureHandlerRootView>
   );
 }
@@ -279,6 +280,7 @@ const styles = StyleSheet.create({
     marginRight: SCREEN_WIDTH * 0.02,
   },
   container: {
+    flex: 1,
     paddingTop: isWeb ? 25 : 32,
     backgroundColor: '#f5f5f5',
     padding: SCREEN_WIDTH * 0.02,
@@ -396,7 +398,9 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
+    // Deja pasar los toques a la cámara (enfoque) donde no hay controles.
+    pointerEvents: 'box-none',
     justifyContent: 'center',
     alignItems: 'center',
     width: '100%',
@@ -523,3 +527,13 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 });
+
+// El guard envuelve la pantalla completa: así ni los efectos (carga de datos)
+// ni los returns tempranos de carga/error corren sin sesión o con otro rol.
+export default function CoursesStudent() {
+  return (
+    <ProtectedRoute allowedRoles={['alumno', 'student']}>
+      <CoursesStudentContent />
+    </ProtectedRoute>
+  );
+}

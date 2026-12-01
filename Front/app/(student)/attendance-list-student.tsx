@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Dimensions, Image, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Dimensions, Image, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { API_URL } from '@/services/api';
 import { StudentAttendanceRow, UserData } from '@/types/domain';
@@ -9,7 +9,7 @@ import { StudentAttendanceRow, UserData } from '@/types/domain';
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const isWeb = Platform.OS === 'web';
 
-export default function AttendanceListStudent() {
+function AttendanceListStudentContent() {
   const router = useRouter();
   const { courseId } = useLocalSearchParams();
   const [hora, setHora] = useState('');
@@ -23,13 +23,10 @@ export default function AttendanceListStudent() {
     const loadUserData = async () => {
       try {
         const storedData = await AsyncStorage.getItem('userData');
-        console.log('Debug - Stored user data:', storedData);
         if (storedData) {
           const parsedData = JSON.parse(storedData);
-          console.log('Debug - Parsed user data:', parsedData);
           setUserData(parsedData);
         } else {
-          console.log('Debug - No user data found in AsyncStorage');
           setError('No se encontraron datos del usuario');
           setLoading(false);
         }
@@ -44,19 +41,16 @@ export default function AttendanceListStudent() {
 
   useEffect(() => {
     if (!courseId) {
-      console.log('Debug - No courseId provided');
       setError('Falta el ID del curso');
       setLoading(false);
       return;
     }
 
     if (!userData) {
-      console.log('Debug - No userData available yet');
       return; // Esperar a que userData esté disponible
     }
 
     if (!userData.alumnoId) {
-      console.log('Debug - No alumnoId in userData');
       setError('No se encontró el ID del alumno');
       setLoading(false);
       return;
@@ -65,25 +59,17 @@ export default function AttendanceListStudent() {
     const fetchStudentAttendance = async () => {
       try {
         setLoading(true);
-        console.log('Debug - Starting fetch with:', {
-          courseId,
-          alumnoId: userData.alumnoId
-        });
         
         const url = `${API_URL}/api/db/attendance/student?seccion_id=${courseId}&alumno_id=${userData.alumnoId}`;
-        console.log('Debug - Fetching URL:', url);
         
         const response = await fetch(url);
-        console.log('Debug - Response status:', response.status);
         
         if (!response.ok) {
           const errorText = await response.text();
-          console.log('Debug - Error response:', errorText);
           throw new Error(`Error al cargar los datos de asistencia: ${response.status} - ${errorText}`);
         }
         
         const data: StudentAttendanceRow = await response.json();
-        console.log('Debug - Response data:', data);
         
         if (!data || !data.estudiante || !data.asistencia) {
           throw new Error('Los datos recibidos no tienen el formato esperado');
@@ -165,7 +151,6 @@ export default function AttendanceListStudent() {
   const porcentaje = totalClases > 0 ? Math.round((asistencias / totalClases) * 100) : 0;
 
   return (
-    <ProtectedRoute allowedRoles={['alumno', 'student']}>
       <View style={styles.mainContainer}>
       <View style={styles.header}>
         {isWeb && (
@@ -182,7 +167,7 @@ export default function AttendanceListStudent() {
           <Text style={styles.horaText}>{hora}</Text>
         </View>
       </View>
-      <View style={styles.container}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.container}>
         <View style={styles.summaryBox}>
           <Text style={styles.studentName}>{studentData.estudiante}</Text>
           <Text style={styles.percent}>{porcentaje}% asistencia</Text>
@@ -204,9 +189,8 @@ export default function AttendanceListStudent() {
             ))}
           </View>
         </View>
-      </View>
+      </ScrollView>
     </View>
-    </ProtectedRoute>
   );
 }
 
@@ -233,12 +217,16 @@ const styles = StyleSheet.create({
     fontSize: isWeb ? 26 : 22,
     fontWeight: 'bold',
   },
+  scroll: {
+    flex: 1,
+    marginTop: isWeb ? 80 : 60,
+  },
   container: {
     paddingTop: isWeb ? 25 : 32,
     backgroundColor: '#f5f5f5',
     padding: SCREEN_WIDTH * 0.02,
+    paddingBottom: 40,
     maxWidth: '95%',
-    marginTop: isWeb ? 80 : 60,
   },
   horaContainer: {
     position: 'absolute',
@@ -386,3 +374,13 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 }); 
+
+// El guard envuelve la pantalla completa: así ni los efectos (carga de datos)
+// ni los returns tempranos de carga/error corren sin sesión o con otro rol.
+export default function AttendanceListStudent() {
+  return (
+    <ProtectedRoute allowedRoles={['alumno', 'student']}>
+      <AttendanceListStudentContent />
+    </ProtectedRoute>
+  );
+}
