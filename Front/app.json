@@ -1,13 +1,12 @@
 {
   "expo": {
     "name": "app",
-    "slug": "app",
+    "slug": "mysqr",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "app",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true
     },
@@ -15,8 +14,7 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
-      },
-      "edgeToEdgeEnabled": true
+      }
     },
     "web": {
       "bundler": "metro",
@@ -41,8 +39,9 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "c33df437-0984-497d-879a-6537788df24a"
+        "projectId": "4adf6485-5752-4575-9387-b9f2e25c35c8"
       }
-    }
+    },
+    "owner": "theramdomx"
   }
 }

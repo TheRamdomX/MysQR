@@ -398,7 +398,7 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     // Deja pasar los toques a la cámara (enfoque) donde no hay controles.
     pointerEvents: 'box-none',
     justifyContent: 'center',

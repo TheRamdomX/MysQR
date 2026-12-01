@@ -158,7 +158,7 @@ function CoursesContent() {
               style={styles.addButton} 
               onPress={() => setCsvModalVisible(true)}
             >
-              <AntDesign name="pluscircle" size={56} color="#8B0000" />
+              <AntDesign name="plus-circle" size={56} color="#8B0000" />
             </TouchableOpacity>
           </View>
 

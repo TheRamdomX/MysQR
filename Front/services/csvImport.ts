@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import * as FileSystem from 'expo-file-system';
+import { File } from 'expo-file-system';
 import { API_URL } from './api';
 
 // Lee un archivo de texto tanto en web (uri puede venir como data: URI o
@@ -31,7 +31,7 @@ export async function readTextFile(uri: string): Promise<string> {
     });
   }
 
-  return FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.UTF8 });
+  return new File(uri).text();
 }
 
 function decodeBase64Utf8(base64Content: string): string {
