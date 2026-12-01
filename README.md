@@ -86,6 +86,8 @@ Paquetes compartidos en `Back/pkg/`: `qrcode` (cifrado y store de Redis del QR),
 
    El front (Metro de Expo) queda en el puerto `8081`. Para abrirlo en el celular, escanear con Expo Go el QR que aparece en `make front-logs`; en el navegador, `http://localhost:8081`. `make up` detecta la IP del host en la LAN (`HOST_IP`) para que el celular llegue al bundle y al backend; si detecta la interfaz equivocada se puede forzar con `make up HOST_IP=<ip>`. Con `docker compose up` directo hay que exportar `HOST_IP` a mano.
 
+   La base se crea con `Back/migrations/001_init.sql` (esquema, funciones de reporte y datos de prueba) la primera vez que arranca Postgres. Los módulos se generan relativos a esa fecha (7 días atrás a 14 adelante, 7 bloques diarios entre 08:30 y 19:00, hora de Chile) y la sección de demo tiene clase en todos. Usuarios de prueba, todos con contraseña `password`: profesor `MysQR`; alumnos `alumno1` a `alumno5`. Para regenerarla (por ejemplo, cuando los módulos quedan atrás): `docker compose down -v && make up`.
+
 3. Para bajarlo o ver logs:
    ```bash
    make down

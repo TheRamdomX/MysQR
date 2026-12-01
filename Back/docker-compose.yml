@@ -5,10 +5,16 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: asistencia_db
+    # Los módulos guardan horas locales y el código los busca con
+    # CURRENT_DATE/CURRENT_TIME, así que el servidor tiene que estar en hora
+    # de Chile y no en UTC.
+    command: ["postgres", "-c", "timezone=America/Santiago"]
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      # Esquema + datos de prueba; solo corre cuando el volumen está vacío.
+      - ./migrations:/docker-entrypoint-initdb.d:ro
     networks: [mysqr-network]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
